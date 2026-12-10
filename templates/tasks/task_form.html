@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit task{% else %}Create task{% endif %} | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Tasks{% endblock %}
+{% block page_title %}{% if mode == 'edit' %}Edit task{% else %}Create task{% endif %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8"><div class="card surface-card"><div class="card-body p-4">
+<form method="post">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="mb-3"><label class="form-label">Title</label>{{ form.title }}</div>
+  <div class="mb-3"><label class="form-label">Description</label>{{ form.description }}</div>
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Assigned owner</label>{{ form.assigned_to }}{% for e in form.assigned_to.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+    <div class="col-md-6"><label class="form-label">Due date</label>{{ form.due_date }}</div>
+    <div class="col-md-6"><label class="form-label">Original deadline wording</label>{{ form.original_deadline_text }}</div>
+    <div class="col-md-3"><label class="form-label">Priority</label>{{ form.priority }}</div>
+    <div class="col-md-3"><label class="form-label">Status</label>{{ form.status }}</div>
+  </div>
+  <div class="mt-4 d-flex gap-2"><button class="btn btn-primary" type="submit">Save</button><a class="btn btn-outline-secondary" href="{% url 'tasks:dashboard' %}">Cancel</a></div>
+</form>
+</div></div></div></div>
+{% endblock %}

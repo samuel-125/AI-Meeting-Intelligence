@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Invalid Invitation | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Organization{% endblock %}
+{% block page_title %}Invitation unavailable{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card surface-card">
+      <div class="card-body p-4 p-md-5">
+        <h4 class="fw-bold mb-3">Invalid invitation link</h4>
+        <p class="text-muted mb-4">This invitation link is invalid or could not be found. It may have been copied incorrectly. Please ask the organization administrator to send a new invitation.</p>
+        <a href="{% url 'dashboard:index' %}" class="btn btn-primary">Go to dashboard</a>
+        <a href="{% url 'accounts:login' %}" class="btn btn-outline-secondary ms-2">Sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

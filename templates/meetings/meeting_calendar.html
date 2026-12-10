@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Meeting Calendar | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Meetings{% endblock %}
+{% block page_title %}Meeting Calendar{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">{{ title }}</h4>
+    <p class="text-muted mb-0">Organization-scoped meeting schedule. Use month, week, or day view.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-secondary" href="{% url 'meetings:meeting_list' %}">List view</a>
+    <a class="btn btn-primary" href="{% url 'meetings:meeting_create' %}"><i class="bi bi-plus-lg me-1"></i>Schedule meeting</a>
+  </div>
+</div>
+
+<div class="card surface-card mb-4">
+  <div class="card-body p-3 p-md-4">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label small text-muted">View</label>
+        <select name="view" class="form-select">
+          <option value="month" {% if view_mode == 'month' %}selected{% endif %}>Month</option>
+          <option value="week" {% if view_mode == 'week' %}selected{% endif %}>Week</option>
+          <option value="day" {% if view_mode == 'day' %}selected{% endif %}>Day</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted">Date</label>
+        <input type="date" name="date" class="form-control" value="{{ current_date }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted">Status</label>
+        <select name="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for val,label in status_choices %}<option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Apply</button>
+        <a class="btn btn-outline-secondary" href="?view={{ view_mode }}&date={{ prev_date }}{% if status_filter %}&status={{ status_filter }}{% endif %}">Previous</a>
+        <a class="btn btn-outline-secondary" href="?view={{ view_mode }}&date={{ today }}{% if status_filter %}&status={{ status_filter }}{% endif %}">Today</a>
+        <a class="btn btn-outline-secondary" href="?view={{ view_mode }}&date={{ next_date }}{% if status_filter %}&status={{ status_filter }}{% endif %}">Next</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-9">
+    {% if view_mode == 'month' %}
+      <div class="card surface-card">
+        <div class="table-responsive">
+          <table class="table table-bordered mb-0 align-middle" style="min-width:900px;">
+            <thead class="table-light"><tr>
+              <th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th>
+            </tr></thead>
+            <tbody>
+              {% for week in weeks %}
+              <tr>
+                {% for day in week %}
+                <td class="{% if not day.in_month %}bg-light text-muted{% endif %}" style="vertical-align:top; height:130px; min-width:120px;">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small {% if day.is_today %}badge text-bg-primary{% endif %}">{{ day.date.day }}</span>
+                    {% if day.in_month %}<a class="small text-decoration-none" href="?view=day&date={{ day.date|date:'Y-m-d' }}{% if status_filter %}&status={{ status_filter }}{% endif %}">Day</a>{% endif %}
+                  </div>
+                  {% for m in day.meetings|slice:":3" %}
+                    <a class="d-block small text-truncate mb-1 p-1 rounded bg-primary-subtle text-primary-emphasis text-decoration-none" href="{% url 'meetings:meeting_detail' m.pk %}" title="{{ m.title }}">
+                      {{ m.start_time|time:"H:i" }} {{ m.title }}
+                    </a>
+                  {% endfor %}
+                  {% if day.meetings|length > 3 %}<div class="small text-muted">+{{ day.meetings|length|add:"-3" }} more</div>{% endif %}
+                </td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% elif view_mode == 'week' %}
+      <div class="card surface-card">
+        <div class="table-responsive">
+          <table class="table table-bordered mb-0" style="min-width:900px;">
+            <thead class="table-light"><tr>{% for day in weeks.0 %}<th class="{% if day.is_today %}table-primary{% endif %}">{{ day.date|date:"D, M j" }}</th>{% endfor %}</tr></thead>
+            <tbody><tr>
+              {% for day in weeks.0 %}
+              <td style="vertical-align:top; min-width:120px; height:280px;">
+                {% for m in day.meetings %}
+                  <div class="border rounded p-2 mb-2 bg-light-subtle">
+                    <div class="small text-muted">{{ m.start_time|time:"H:i" }}{% if m.end_time %} - {{ m.end_time|time:"H:i" }}{% endif %}</div>
+                    <a class="fw-semibold text-decoration-none" href="{% url 'meetings:meeting_detail' m.pk %}">{{ m.title }}</a>
+                    <div class="small text-muted">{{ m.get_status_display }}</div>
+                    {% if m.location %}<div class="small text-muted text-truncate">{{ m.location }}</div>{% endif %}
+                  </div>
+                {% empty %}
+                  <span class="small text-muted">No meetings</span>
+                {% endfor %}
+              </td>
+              {% endfor %}
+            </tr></tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <div class="card surface-card">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3">Meetings on {{ current_date }}</h5>
+          {% for m in meetings %}
+            <div class="border rounded p-3 mb-3">
+              <div class="d-flex justify-content-between gap-3 flex-wrap">
+                <div>
+                  <div class="small text-muted">{{ m.start_time|time:"H:i" }}{% if m.end_time %} - {{ m.end_time|time:"H:i" }}{% endif %} ? {{ m.get_status_display }}</div>
+                  <a class="fw-semibold fs-5 text-decoration-none" href="{% url 'meetings:meeting_detail' m.pk %}">{{ m.title }}</a>
+                  {% if m.location %}<div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ m.location }}</div>{% endif %}
+                  {% if m.description %}<div class="text-muted mt-2">{{ m.description|truncatechars:180 }}</div>{% endif %}
+                </div>
+                <div class="d-flex gap-2 align-items-start">
+                  <a class="btn btn-sm btn-outline-primary" href="{% url 'meetings:meeting_detail' m.pk %}">Details</a>
+                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'meetings:meeting_edit' m.pk %}">Edit</a>
+                </div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="text-muted">No meetings scheduled for this day.</div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-3">
+    <div class="card surface-card mb-4">
+      <div class="card-body p-4">
+        <h6 class="fw-bold mb-3">Upcoming meetings</h6>
+        {% for m in upcoming %}
+          <div class="mb-3 pb-3 border-bottom">
+            <a class="fw-semibold text-decoration-none d-block" href="{% url 'meetings:meeting_detail' m.pk %}">{{ m.title }}</a>
+            <div class="small text-muted">{{ m.meeting_date }} {{ m.start_time|time:"H:i" }}</div>
+            <div class="small text-muted">{{ m.get_status_display }}</div>
+          </div>
+        {% empty %}
+          <div class="text-muted small">No upcoming meetings.</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card surface-card">
+      <div class="card-body p-4">
+        <h6 class="fw-bold mb-3">Legend</h6>
+        <div class="small text-muted mb-2"><span class="badge text-bg-primary">Today</span> current date</div>
+        <div class="small text-muted mb-2"><span class="badge bg-primary-subtle text-primary-emphasis border">Meeting</span> scheduled item</div>
+        <div class="small text-muted">All data is scoped to your organization.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

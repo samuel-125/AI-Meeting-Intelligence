@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }} | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Tasks{% endblock %}
+{% block page_title %}Task details{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between gap-3 flex-wrap mb-4">
+  <div><h4 class="fw-bold mb-1">{{ task.title }}</h4><div class="text-muted small">{{ task.meeting.title|default:"No meeting" }}{% if task.source_action_item_id %} ? Converted from approved AI action item{% endif %}</div></div>
+  <div class="d-flex gap-2">{% if can_manage %}<a class="btn btn-outline-primary" href="{% url 'tasks:task_edit' task.pk %}">Edit</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'tasks:dashboard' %}">Back</a></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card surface-card mb-4"><div class="card-body p-4">
+      <h5 class="fw-bold mb-3">Details</h5>
+      <dl class="row mb-0 small">
+        <dt class="col-5 text-muted">Status</dt><dd class="col-7">{{ task.get_status_display }}{% if task.is_overdue %} <span class="badge text-bg-danger">Overdue</span>{% endif %}</dd>
+        <dt class="col-5 text-muted">Priority</dt><dd class="col-7">{{ task.get_priority_display }}</dd>
+        <dt class="col-5 text-muted">Owner</dt><dd class="col-7">{{ task.assigned_to.username|default:"Unassigned" }}</dd>
+        <dt class="col-5 text-muted">Due date</dt><dd class="col-7">{{ task.due_date|default:"Not specified" }}</dd>
+        <dt class="col-5 text-muted">Original wording</dt><dd class="col-7">{{ task.original_deadline_text|default:"-" }}</dd>
+        <dt class="col-5 text-muted">Completed at</dt><dd class="col-7">{{ task.completed_at|date:"M j, Y H:i"|default:"-" }}</dd>
+      </dl>
+      <hr>
+      <div class="fw-semibold mb-2">Description</div>
+      <div style="white-space:pre-wrap;">{{ task.description|default:"No description." }}</div>
+      {% if can_manage %}
+      <hr>
+      <form method="post" action="{% url 'tasks:task_quick_status' task.pk %}" class="d-flex gap-2">{% csrf_token %}
+        <select class="form-select" name="status">{% for v,l in task.Status.choices %}<option value="{{ v }}" {% if task.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        <button class="btn btn-primary" type="submit">Update status</button>
+      </form>
+      {% endif %}
+    </div></div>
+    <div class="card surface-card"><div class="card-body p-4">
+      <h5 class="fw-bold mb-3">Progress comments</h5>
+      {% for c in comments %}
+        <div class="border rounded-3 p-3 mb-2 bg-light-subtle"><div class="small text-muted mb-1">{{ c.author.username|default:"System" }} ? {{ c.created_at|date:"M j, Y H:i" }}{% if c.is_blocker %} ? <span class="text-danger fw-semibold">Blocker</span>{% endif %}</div><div style="white-space:pre-wrap;">{{ c.body }}</div></div>
+      {% empty %}<p class="text-muted small">No comments yet.</p>{% endfor %}
+      {% if can_manage %}
+      <form method="post" action="{% url 'tasks:task_add_comment' task.pk %}" class="mt-3">{% csrf_token %}
+        {{ comment_form.body }}
+        <div class="form-check mt-2">{{ comment_form.is_blocker }} <label class="form-check-label">Mark as blocker</label></div>
+        <button class="btn btn-outline-primary mt-2" type="submit">Add comment</button>
+      </form>
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card surface-card"><div class="card-body p-4">
+      <h5 class="fw-bold mb-3">Audit history</h5>
+      <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Field</th><th>Old</th><th>New</th></tr></thead><tbody>
+      {% for a in activities %}
+        <tr><td class="small text-muted">{{ a.created_at|date:"M j, H:i" }}</td><td class="small">{{ a.actor.username|default:"-" }}</td><td class="small">{{ a.action }}</td><td class="small">{{ a.field_name|default:"-" }}</td><td class="small text-muted">{{ a.old_value|default:"-"|truncatechars:30 }}</td><td class="small">{{ a.new_value|default:"-"|truncatechars:30 }}</td></tr>
+      {% empty %}<tr><td colspan="6" class="text-muted small">No activity yet.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

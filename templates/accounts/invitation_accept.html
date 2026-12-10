@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Accept Invitation | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Organization{% endblock %}
+{% block page_title %}Accept invitation{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card surface-card">
+      <div class="card-body p-4 p-md-5">
+        <h4 class="fw-bold mb-3">Join {{ invitation.organization.name }}</h4>
+        <p class="text-muted">You were invited as <strong>{{ invitation.get_role_display }}</strong> using <strong>{{ invitation.email }}</strong>.</p>
+        <p class="text-muted small">Invitation expires: {{ invitation.expires_at|date:"M j, Y H:i" }}</p>
+
+        {% if requires_auth %}
+          <div class="alert alert-info">
+            Sign in or create an account with <strong>{{ invitation.email }}</strong> to accept this invitation.
+          </div>
+          <a href="{{ login_continue_url }}" class="btn btn-primary">Sign in to continue</a>
+          <a href="{{ register_continue_url }}" class="btn btn-outline-primary ms-2">Create account</a>
+          <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary ms-2">Cancel</a>
+        {% else %}
+          {% if organization_conflict %}
+            <div class="alert alert-warning">
+              You already belong to a different organization. You must leave your current organization before accepting this invitation.
+            </div>
+          {% endif %}
+          <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Accept invitation</button>
+            <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary ms-2">Cancel</a>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

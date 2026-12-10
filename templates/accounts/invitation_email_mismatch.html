@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Invitation Email Mismatch | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Organization{% endblock %}
+{% block page_title %}Invitation email mismatch{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card surface-card">
+      <div class="card-body p-4 p-md-5">
+        <h4 class="fw-bold mb-3">This invitation is for a different email address</h4>
+        <p class="text-muted mb-2">The invitation to join <strong>{{ invitation.organization.name }}</strong> was issued to <strong>{{ invitation.email }}</strong>.</p>
+        <p class="text-muted mb-4">You are signed in as <strong>{{ request.user.email }}</strong>. Please sign in with the invited email address to accept this invitation.</p>
+        <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary">Sign out</button>
+        </form>
+        <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary ms-2">Go to dashboard</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

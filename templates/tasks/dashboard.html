@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Tasks | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Execution{% endblock %}
+{% block page_title %}Task dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-2"><div class="card surface-card"><div class="card-body"><div class="text-muted small">Total</div><div class="fs-4 fw-bold">{{ stats.total }}</div></div></div></div>
+  <div class="col-md-2"><div class="card surface-card"><div class="card-body"><div class="text-muted small">Pending</div><div class="fs-4 fw-bold">{{ stats.pending }}</div></div></div></div>
+  <div class="col-md-2"><div class="card surface-card"><div class="card-body"><div class="text-muted small">In progress</div><div class="fs-4 fw-bold">{{ stats.in_progress }}</div></div></div></div>
+  <div class="col-md-2"><div class="card surface-card"><div class="card-body"><div class="text-muted small">Completed</div><div class="fs-4 fw-bold">{{ stats.completed }}</div></div></div></div>
+  <div class="col-md-2"><div class="card surface-card"><div class="card-body"><div class="text-muted small">Overdue</div><div class="fs-4 fw-bold text-danger">{{ stats.overdue }}</div></div></div></div>
+  <div class="col-md-2 d-flex align-items-center"><a class="btn btn-primary w-100" href="{% url 'tasks:task_create' %}">New task</a></div>
+</div>
+<div class="card surface-card mb-4"><div class="card-body p-4">
+  <form method="get" class="row g-2">
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ q }}" placeholder="Search tasks"></div>
+    <div class="col-md-2"><select class="form-select" name="status"><option value="">All statuses</option>{% for v,l in status_choices %}<option value="{{ v }}" {% if status_filter == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><select class="form-select" name="priority"><option value="">All priorities</option>{% for v,l in priority_choices %}<option value="{{ v }}" {% if priority_filter == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><select class="form-select" name="due"><option value="">All dates</option><option value="overdue" {% if due == 'overdue' %}selected{% endif %}>Overdue</option><option value="upcoming" {% if due == 'upcoming' %}selected{% endif %}>Upcoming</option><option value="none" {% if due == 'none' %}selected{% endif %}>No deadline</option><option value="completed" {% if due == 'completed' %}selected{% endif %}>Completed</option></select></div>
+    <div class="col-md-2"><select class="form-select" name="mine"><option value="">All tasks</option><option value="1" {% if mine == '1' %}selected{% endif %}>My tasks</option></select></div>
+    <div class="col-md-1"><button class="btn btn-outline-primary w-100" type="submit">Filter</button></div>
+  </form>
+</div></div>
+<div class="card surface-card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Task</th><th>Owner</th><th>Priority</th><th>Status</th><th>Due</th><th></th></tr></thead><tbody>
+{% for t in tasks %}
+<tr>
+  <td><div class="fw-semibold">{{ t.title }}</div><div class="small text-muted">{{ t.meeting.title|default:"No meeting" }}{% if t.source_action_item_id %} ? from AI action item{% endif %}</div></td>
+  <td>{{ t.assigned_to.username|default:"Unassigned" }}</td>
+  <td>{{ t.get_priority_display }}</td>
+  <td>{% if t.is_overdue %}<span class="badge text-bg-danger">Overdue</span> {% endif %}{{ t.get_status_display }}</td>
+  <td>{{ t.due_date|default:"Not specified" }}</td>
+  <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'tasks:task_detail' t.pk %}">Open</a></td>
+</tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted py-5">No tasks found.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,8 @@
+Hi {{ user.get_full_name|default:user.username }},
+
+Welcome to Meeting Intelligence.
+
+Please activate your account by clicking the link below:
+{{ activation_url }}
+
+If you did not create this account, you can ignore this email.

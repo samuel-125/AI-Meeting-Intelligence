@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Action items review | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}AI Analysis{% endblock %}
+{% block page_title %}Action items review{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start gap-3 mb-4 flex-wrap">
+  <div><h4 class="fw-bold mb-1">{{ meeting.title }}</h4><p class="text-muted mb-0 small">Review AI-extracted action items. Owners/deadlines must be evidence-based; unassigned/not specified is allowed.</p></div>
+  <a href="{% url 'analysis:summary' job.pk %}" class="btn btn-outline-secondary">Back to summary</a>
+</div>
+{% for a in actions %}
+<div class="card surface-card mb-4"><div class="card-body p-4">
+  <div class="d-flex justify-content-between gap-2 flex-wrap mb-2">
+    <div><h5 class="fw-bold mb-1">{{ a.title }}</h5><div class="small text-muted">Status: {{ a.get_status_display }} ? Review: {{ a.get_review_status_display }} ? Priority: {{ a.get_priority_display }}</div></div>
+    <div>
+      {% if a.review_status == 'approved' and not a.operational_task %}
+        <form method="post" action="{% url 'tasks:convert_action_item' a.id %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">Convert to task</button></form>
+      {% elif a.operational_task %}
+        <a class="btn btn-sm btn-outline-success" href="{% url 'tasks:task_detail' a.operational_task.id %}">View task</a>
+      {% endif %}
+    </div>
+  </div>
+  <p class="mb-2">{{ a.description|default:"No description." }}</p>
+  <div class="small text-muted mb-3">Owner: {{ a.owner_display }} ? Deadline: {{ a.due_display }}{% if a.due_date_text and a.due_date %} (original: {{ a.due_date_text }}){% endif %}</div>
+  <div class="mb-3">
+    <div class="fw-semibold small mb-2">Evidence</div>
+    {% for ev in a.evidence.all %}
+      <div class="border rounded-3 p-2 mb-2 bg-light-subtle small">
+        <div class="text-muted">{% if ev.timestamp_display %}{{ ev.timestamp_display }}{% else %}No timestamp{% endif %}{% if ev.speaker_label %} ? {{ ev.speaker_label }}{% endif %}</div>
+        <div style="white-space:pre-wrap;">{{ ev.quote }}</div>
+        <a href="{% url 'transcripts:transcript_detail' job.transcript_id %}">Open transcript</a>
+      </div>
+    {% empty %}<div class="small text-muted">No evidence linked. This item should remain under review.</div>{% endfor %}
+  </div>
+  {% if can_manage %}
+  <form method="post" class="row g-3">{% csrf_token %}
+    <input type="hidden" name="action_id" value="{{ a.id }}">
+    <div class="col-md-6"><label class="form-label">Title</label><input class="form-control" name="title" value="{{ a.title }}"></div>
+    <div class="col-md-3"><label class="form-label">Priority</label><select class="form-select" name="priority">{% for v,l in priority_choices %}<option value="{{ v }}" {% if a.priority == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label">Review status</label><select class="form-select" name="review_status">{% for v,l in review_choices %}<option value="{{ v }}" {% if a.review_status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">Owner (participant)</label><select class="form-select" name="owner_participant"><option value="">Unassigned / manual</option>{% for p in participants %}<option value="{{ p.id }}" {% if a.owner_participant_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">Owner name (manual)</label><input class="form-control" name="owner_name" value="{{ a.owner_name }}" placeholder="Leave blank if unassigned"></div>
+    <div class="col-md-4"><label class="form-label">Status</label><select class="form-select" name="status">{% for v,l in status_choices %}<option value="{{ v }}" {% if a.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">Due date</label><input type="date" class="form-control" name="due_date" value="{{ a.due_date|date:'Y-m-d' }}"></div>
+    <div class="col-md-8"><label class="form-label">Original due date wording</label><input class="form-control" name="due_date_text" value="{{ a.due_date_text }}" placeholder="e.g. next Friday"></div>
+    <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="3">{{ a.description }}</textarea></div>
+    <div class="col-12"><label class="form-label">Review notes</label><input class="form-control" name="review_notes" value="{{ a.review_notes }}"></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">Save action item review</button></div>
+  </form>
+  {% endif %}
+</div></div>
+{% empty %}<div class="card surface-card"><div class="card-body p-4 text-muted">No action items extracted.</div></div>{% endfor %}
+{% endblock %}

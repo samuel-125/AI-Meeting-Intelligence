@@ -1,0 +1,74 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Testing / coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node (if used later)
+node_modules/
+
+# Local databases / backups
+*.sqlite3
+*.sqlite
+*.db
+*.db-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.dump
+*.bak
+*.backup
+
+# Logs / temp files
+*.log.*
+*.tmp
+*.temp
+tmp/
+
+# Test / runtime artifacts
+coverage.xml
+.tox/
+
+# Local recordings / private uploads
+recordings/
+
+# Root test-output artifacts (local)
+/tmp_full_tests.txt
+/tmp_meetings_tests.txt
+/test_phase7_full.txt

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Speaker assignment | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Transcription{% endblock %}
+{% block page_title %}Speaker identification{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start gap-3 mb-4 flex-wrap">
+  <div>
+    <h4 class="fw-bold mb-1">{{ meeting.title }}</h4>
+    <p class="text-muted mb-0 small">Map detected speaker labels to meeting participants or assign a display name. The system does not guess real identities.</p>
+  </div>
+  <a href="{% url 'transcripts:transcript_detail' transcript.pk %}" class="btn btn-outline-secondary">Back to transcript</a>
+</div>
+
+<div class="card surface-card">
+  <div class="card-body p-4">
+    {% if speakers %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Speaker label</th><th>Display name</th><th>Meeting participant</th></tr></thead>
+          <tbody>
+            {% for sp in speakers %}
+              <tr>
+                <td class="fw-semibold">{{ sp.label }}</td>
+                <td>
+                  <input type="text" name="speaker_{{ sp.id }}_display_name" value="{{ sp.display_name }}" class="form-control" placeholder="Optional display name">
+                </td>
+                <td>
+                  <select name="speaker_{{ sp.id }}_participant" class="form-select">
+                    <option value="">- No participant mapping -</option>
+                    {% for p in participants %}
+                      <option value="{{ p.id }}" {% if sp.participant_id == p.id %}selected{% endif %}>{{ p.name }}{% if p.email %} ({{ p.email }}){% endif %}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <button type="submit" class="btn btn-primary">Save speaker assignments</button>
+    </form>
+    {% else %}
+      <div class="empty-state py-3">
+        <div class="empty-icon"><i class="bi bi-people"></i></div>
+        <p class="text-muted mb-0">No speaker labels are available for this transcript. The selected provider did not return diarization.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

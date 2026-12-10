@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Settings | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Account{% endblock %}
+{% block page_title %}Account settings{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card surface-card">
+      <div class="card-body p-4 p-md-5">
+        <h5 class="fw-bold mb-1">Security</h5>
+        <p class="text-muted mb-4">Manage your password and account security.</p>
+        <div class="d-flex align-items-center justify-content-between p-3 border rounded-3 bg-light-subtle">
+          <div>
+            <div class="fw-semibold">Password</div>
+            <div class="text-muted small">Use a strong, unique password.</div>
+          </div>
+          <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-primary">Change password</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card surface-card">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Account summary</h5>
+        <dl class="row mb-0 small">
+          <dt class="col-5 text-muted">Username</dt><dd class="col-7">{{ request.user.username }}</dd>
+          <dt class="col-5 text-muted">Email</dt><dd class="col-7">{{ request.user.email|default:"-" }}</dd>
+          <dt class="col-5 text-muted">Role</dt><dd class="col-7">{{ request.user.get_role_display }}</dd>
+          <dt class="col-5 text-muted">Organization</dt><dd class="col-7">{{ request.user.organization.name|default:"No organization" }}</dd>
+          <dt class="col-5 text-muted">Joined</dt><dd class="col-7">{{ request.user.date_joined|date:"M j, Y" }}</dd>
+        </dl>
+        <hr>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-primary">Edit profile</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card surface-card">
+      <div class="card-body p-4 p-md-5">
+        <h5 class="fw-bold mb-1">Notification preferences</h5>
+        <p class="text-muted mb-4">Control in-app notifications. Essential security/account messages may still appear.</p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="notify_task_updates" id="notify_task_updates" {% if request.user.notify_task_updates %}checked{% endif %}>
+            <label class="form-check-label" for="notify_task_updates">Task notifications (assignments, comments, completion)</label>
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="notify_meeting_updates" id="notify_meeting_updates" {% if request.user.notify_meeting_updates %}checked{% endif %}>
+            <label class="form-check-label" for="notify_meeting_updates">Meeting notifications (created/updated)</label>
+          </div>
+          <div class="form-check mb-4">
+            <input class="form-check-input" type="checkbox" name="notify_reminders" id="notify_reminders" {% if request.user.notify_reminders %}checked{% endif %}>
+            <label class="form-check-label" for="notify_reminders">Reminder notifications (due soon/overdue)</label>
+          </div>
+          <button type="submit" class="btn btn-primary">Save preferences</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

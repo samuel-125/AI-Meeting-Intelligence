@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit meeting{% else %}Create meeting{% endif %} | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Meetings{% endblock %}
+{% block page_title %}{% if mode == 'edit' %}Edit meeting{% else %}Create meeting{% endif %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card surface-card">
+      <div class="card-body p-4 p-md-5">
+        <p class="text-muted mb-4">{% if mode == 'edit' %}Update meeting details and schedule.{% else %}Create a meeting workspace to manage participants, files, and outcomes.{% endif %}</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label class="form-label" for="id_title">Title</label>
+            {{ form.title }}
+            {% for error in form.title.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_description">Description</label>
+            {{ form.description }}
+            {% for error in form.description.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="id_meeting_date">Meeting date</label>
+              {{ form.meeting_date }}
+              {% for error in form.meeting_date.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="id_start_time">Start time</label>
+              {{ form.start_time }}
+              {% for error in form.start_time.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="id_end_time">End time (optional)</label>
+              {{ form.end_time }}
+              {% for error in form.end_time.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-8 mb-3">
+              <label class="form-label" for="id_location">Location / platform</label>
+              {{ form.location }}
+              {% for error in form.location.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="id_status">Status</label>
+              {{ form.status }}
+              {% for error in form.status.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-2">
+            <button type="submit" class="btn btn-primary">{% if mode == 'edit' %}Save changes{% else %}Create meeting{% endif %}</button>
+            <a href="{% if meeting %}{% url 'meetings:meeting_detail' meeting.pk %}{% else %}{% url 'meetings:meeting_list' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

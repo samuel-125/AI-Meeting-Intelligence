@@ -1,0 +1,10 @@
+You have been invited to join {{ invitation.organization.name }} on Meeting Intelligence.
+
+Accept your invitation by opening this link:
+{{ invite_url }}
+
+Invited email: {{ invitation.email }}
+Role: {{ invitation.get_role_display }}
+Expires: {{ invitation.expires_at|date:"Y-m-d H:i T" }}
+
+If you did not expect this invitation, you can ignore this email.

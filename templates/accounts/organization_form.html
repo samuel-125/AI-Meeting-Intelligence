@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit organization{% else %}Create organization{% endif %} | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Organization{% endblock %}
+{% block page_title %}{% if mode == 'edit' %}Edit organization{% else %}Create organization{% endif %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card surface-card">
+      <div class="card-body p-4 p-md-5">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+          <div class="mb-3">
+            <label class="form-label" for="id_name">Organization name</label>
+            {{ form.name }}
+            {% for error in form.name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="id_description">Description</label>
+            {{ form.description }}
+            {% for error in form.description.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="form-check mb-4">
+            {{ form.is_active }}
+            <label class="form-check-label" for="id_is_active">Active organization</label>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{% if mode == 'edit' %}Save changes{% else %}Create organization{% endif %}</button>
+            <a href="{% if organization %}{% url 'accounts:organization_detail' organization.pk %}{% else %}{% url 'dashboard:index' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

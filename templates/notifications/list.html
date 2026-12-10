@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Notifications | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Inbox{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between gap-2 flex-wrap mb-4">
+  <div class="btn-group">
+    <a class="btn btn-outline-secondary {% if not status_filter %}active{% endif %}" href="{% url 'notifications:list' %}">All</a>
+    <a class="btn btn-outline-secondary {% if status_filter == 'unread' %}active{% endif %}" href="{% url 'notifications:list' %}?status=unread">Unread</a>
+    <a class="btn btn-outline-secondary {% if status_filter == 'read' %}active{% endif %}" href="{% url 'notifications:list' %}?status=read">Read</a>
+  </div>
+  <form method="post" action="{% url 'notifications:mark_all_read' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Mark all as read</button></form>
+</div>
+<div class="card surface-card"><div class="card-body p-0">
+{% for n in notifications %}
+  <div class="p-4 border-bottom {% if not n.is_read %}bg-light-subtle{% endif %}">
+    <div class="d-flex justify-content-between gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          {% if not n.is_read %}<span class="badge text-bg-primary">Unread</span>{% endif %}
+          <span class="badge text-bg-light border">{{ n.get_notification_type_display }}</span>
+          <span class="small text-muted">{{ n.created_at|date:"M j, Y H:i" }}</span>
+        </div>
+        <div class="fw-semibold">{{ n.title }}</div>
+        <div class="text-muted small">{{ n.message }}</div>
+        <div class="mt-2 small">
+          {% if n.task_id %}<a href="{% url 'tasks:task_detail' n.task_id %}">Open task</a>{% endif %}
+          {% if n.meeting_id %}<a class="ms-2" href="{% url 'meetings:meeting_detail' n.meeting_id %}">Open meeting</a>{% endif %}
+        </div>
+      </div>
+      <div class="d-flex gap-2 align-items-start">
+        {% if not n.is_read %}
+        <form method="post" action="{% url 'notifications:mark_read' n.id %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Mark read</button></form>
+        {% endif %}
+        <form method="post" action="{% url 'notifications:delete' n.id %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
+      </div>
+    </div>
+  </div>
+{% empty %}
+  <div class="p-5 text-center text-muted">No notifications.</div>
+{% endfor %}
+</div></div>
+{% endblock %}

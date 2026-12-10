@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Overview{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="row g-4 mb-1">
+  <div class="col-12">
+    <div class="card hero-card">
+      <div class="card-body p-4 p-lg-5">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-7">
+            <p class="eyebrow mb-2">Welcome back</p>
+            <h2 class="display-6 fw-bold mb-2">Hello, {{ request.user.get_full_name|default:request.user.username }}.</h2>
+            <p class="text-muted mb-0 lead fs-6">Organization-scoped meeting intelligence overview. {{ range_label }}.</p>
+          </div>
+          <div class="col-lg-5">
+            <form method="get" class="row g-2 justify-content-lg-end">
+              <div class="col-12 col-md-5">
+                <select name="range" class="form-select" onchange="this.form.submit()">
+                  <option value="today" {% if preset == 'today' %}selected{% endif %}>Today</option>
+                  <option value="7" {% if preset == '7' %}selected{% endif %}>Last 7 days</option>
+                  <option value="30" {% if preset == '30' %}selected{% endif %}>Last 30 days</option>
+                  <option value="90" {% if preset == '90' %}selected{% endif %}>Last 90 days</option>
+                  <option value="custom" {% if preset == 'custom' %}selected{% endif %}>Custom</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-3"><input type="date" class="form-control" name="start" value="{{ start }}"></div>
+              <div class="col-6 col-md-3"><input type="date" class="form-control" name="end" value="{{ end }}"></div>
+              <div class="col-12 col-md-auto"><button class="btn btn-primary w-100" type="submit">Apply</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if not organization and not request.user.is_super_admin %}
+<div class="alert alert-warning mt-4"><strong>No organization.</strong> You are not assigned to an organization yet. Dashboard analytics will appear once you belong to an organization.</div>
+{% else %}
+
+<div class="row g-4 mt-1">
+  <div class="col-md-6 col-xl-3"><div class="card surface-card h-100"><div class="card-body p-4"><div class="text-muted small">Total meetings</div><div class="fs-3 fw-bold">{{ stats.total_meetings }}</div><div class="small text-muted">Completed: {{ stats.meetings_completed }} ? Upcoming: {{ stats.meetings_upcoming }}</div></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card surface-card h-100"><div class="card-body p-4"><div class="text-muted small">Transcription jobs</div><div class="fs-3 fw-bold">{{ stats.total_transcription_jobs }}</div><div class="small text-muted">Success: {{ stats.successful_transcriptions }} ? Failed: {{ stats.failed_transcriptions }}</div></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card surface-card h-100"><div class="card-body p-4"><div class="text-muted small">AI analyses / decisions</div><div class="fs-3 fw-bold">{{ stats.total_ai_analyses }}</div><div class="small text-muted">Confirmed: {{ stats.confirmed_decisions }} ? Proposed: {{ stats.proposed_decisions }}</div></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card surface-card h-100"><div class="card-body p-4"><div class="text-muted small">{% if is_manager_dashboard %}Operational tasks{% else %}My tasks{% endif %}</div><div class="fs-3 fw-bold">{{ stats.total_tasks }}</div><div class="small text-muted">Overdue: {{ stats.tasks_overdue }} ? In progress: {{ stats.tasks_in_progress }}</div></div></div></div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-md-6 col-xl-3"><div class="card surface-card h-100"><div class="card-body p-4"><div class="text-muted small">Tasks completed</div><div class="fs-4 fw-bold">{{ stats.tasks_completed }}</div></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card surface-card h-100"><div class="card-body p-4"><div class="text-muted small">Tasks overdue</div><div class="fs-4 fw-bold text-danger">{{ stats.tasks_overdue }}</div></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card surface-card h-100"><div class="card-body p-4"><div class="text-muted small">Unassigned tasks</div><div class="fs-4 fw-bold">{{ stats.tasks_unassigned }}</div></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card surface-card h-100"><div class="card-body p-4"><div class="text-muted small">My overdue tasks</div><div class="fs-4 fw-bold {% if stats.my_tasks_overdue %}text-danger{% endif %}">{{ stats.my_tasks_overdue }}</div></div></div></div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-8"><div class="card surface-card h-100"><div class="card-body p-4"><h5 class="fw-bold mb-3">Meetings over time</h5><canvas id="meetingsOverTime" height="120"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card surface-card h-100"><div class="card-body p-4"><h5 class="fw-bold mb-3">Completed vs pending tasks</h5><canvas id="completedPending" height="180"></canvas></div></div></div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-6"><div class="card surface-card h-100"><div class="card-body p-4"><h5 class="fw-bold mb-3">Tasks by status</h5><canvas id="tasksByStatus" height="140"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card surface-card h-100"><div class="card-body p-4"><h5 class="fw-bold mb-3">Tasks by priority</h5><canvas id="tasksByPriority" height="140"></canvas></div></div></div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-4"><div class="card surface-card h-100"><div class="card-body p-4"><h5 class="fw-bold mb-3">Decisions by review status</h5><canvas id="decisionsChart" height="180"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card surface-card h-100"><div class="card-body p-4"><h5 class="fw-bold mb-3">Transcription job status</h5><canvas id="transcriptionChart" height="180"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card surface-card h-100"><div class="card-body p-4"><h5 class="fw-bold mb-3">Overdue tasks over time</h5><canvas id="overdueChart" height="180"></canvas></div></div></div>
+</div>
+{% endif %}
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-7">
+    <div class="card surface-card h-100">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Account information</h5>
+        <div class="row g-3">
+          <div class="col-md-6"><div class="info-tile"><div class="info-label">Full name</div><div class="info-value">{{ request.user.get_full_name|default:"-" }}</div></div></div>
+          <div class="col-md-6"><div class="info-tile"><div class="info-label">Username</div><div class="info-value">{{ request.user.username }}</div></div></div>
+          <div class="col-md-6"><div class="info-tile"><div class="info-label">Email</div><div class="info-value">{{ request.user.email|default:"-" }}</div></div></div>
+          <div class="col-md-6"><div class="info-tile"><div class="info-label">Job title</div><div class="info-value">{{ request.user.job_title|default:"-" }}</div></div></div>
+        </div>
+        <div class="mt-4">
+          <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-primary">Edit profile</a>
+          <a href="{% url 'accounts:settings' %}" class="btn btn-sm btn-outline-secondary ms-2">Account settings</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card surface-card h-100">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Organization</h5>
+        {% if organization %}
+          <div class="info-tile mb-3"><div class="info-label">Name</div><div class="info-value">{{ organization.name }}</div></div>
+          <div class="info-tile mb-3"><div class="info-label">Members</div><div class="info-value">{{ members_count }}</div></div>
+          <div class="info-tile mb-3"><div class="info-label">Your access</div><div class="info-value">{{ request.user.get_role_display }}</div></div>
+          <p class="text-muted small mb-3">You can only access data belonging to your organization.</p>
+          <a href="{% url 'accounts:organization_detail' organization.pk %}" class="btn btn-sm btn-outline-primary">Manage organization</a>
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-building"></i></div>
+            <p class="text-muted mb-3">You are not assigned to an organization yet.</p>
+            {% if can_create_org %}<a href="{% url 'accounts:organization_create' %}" class="btn btn-primary btn-sm">Create organization</a>{% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if organization or request.user.is_super_admin %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    const charts = {{ charts_json|safe }};
+    const palette = ['#0d6efd', '#20c997', '#ffc107', '#dc3545', '#6f42c1', '#6c757d', '#0dcaf0', '#198754', '#fd7e14'];
+    const instances = window.__dashboardCharts || (window.__dashboardCharts = {});
+
+    function asArray(value) {
+      return Array.isArray(value) ? value : [];
+    }
+
+    function makeChart(id, type, labels, values, label) {
+      const el = document.getElementById(id);
+      if (!el || typeof Chart === 'undefined') return;
+      const safeLabels = asArray(labels);
+      const safeValues = asArray(values);
+      if (instances[id]) {
+        instances[id].destroy();
+      }
+
+      const isLine = type === 'line';
+      const isBar = type === 'bar';
+      const dataset = {
+        label: label,
+        data: safeValues,
+        backgroundColor: isLine ? 'rgba(13,110,253,0.15)' : palette,
+        borderColor: '#0d6efd',
+        borderWidth: isLine ? 2 : 1,
+        fill: isLine,
+        tension: isLine ? 0.3 : 0,
+        pointRadius: isLine ? 3 : 0
+      };
+
+      instances[id] = new Chart(el, {
+        type: type,
+        data: { labels: safeLabels, datasets: [dataset] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: { display: !(isBar || isLine) },
+            tooltip: { enabled: true }
+          },
+          scales: (isBar || isLine) ? {
+            y: { beginAtZero: true, ticks: { precision: 0 } },
+            x: { ticks: { maxRotation: 45, minRotation: 0 } }
+          } : {}
+        }
+      });
+    }
+
+    if (!charts || typeof charts !== 'object') return;
+    const meetingsOverTime = charts.meetings_over_time || {};
+    const tasksByStatus = charts.tasks_by_status || {};
+    const tasksByPriority = charts.tasks_by_priority || {};
+    const completedPending = charts.completed_vs_pending || {};
+    const decisions = charts.decisions_by_review_status || {};
+    const transcription = charts.transcription_status || {};
+    const overdue = charts.overdue_over_time || {};
+
+    makeChart('meetingsOverTime', 'line', meetingsOverTime.labels, meetingsOverTime.values, 'Meetings');
+    makeChart('tasksByStatus', 'bar', tasksByStatus.labels, tasksByStatus.values, 'Tasks');
+    makeChart('tasksByPriority', 'bar', tasksByPriority.labels, tasksByPriority.values, 'Tasks');
+    makeChart('completedPending', 'doughnut', completedPending.labels, completedPending.values, 'Tasks');
+    makeChart('decisionsChart', 'doughnut', decisions.labels, decisions.values, 'Decisions');
+    makeChart('transcriptionChart', 'doughnut', transcription.labels, transcription.values, 'Transcriptions');
+    makeChart('overdueChart', 'bar', overdue.labels, overdue.values, 'Overdue tasks');
+  })();
+</script>
+{% endif %}
+{% endblock %}

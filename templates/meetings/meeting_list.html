@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Meetings | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Workspace{% endblock %}
+{% block page_title %}Meetings{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <p class="text-muted mb-0">Manage meetings, participants, and uploaded files for your organization.</p>
+  </div>
+  <div>
+    <a href="{% url 'meetings:meeting_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New meeting</a>
+  </div>
+</div>
+
+<div class="card surface-card mb-4">
+  <div class="card-body p-4">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Search title</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by meeting title">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for value,label in status_choices %}
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">From date</label>
+        <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">To date</label>
+        <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
+      </div>
+      <div class="col-md-1 d-grid">
+        <button type="submit" class="btn btn-outline-primary">Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card surface-card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Date & time</th>
+          <th>Status</th>
+          <th>Location</th>
+          <th>Participants</th>
+          <th>Files</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for meeting in meetings %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ meeting.title }}</div>
+            <div class="small text-muted">Created by {{ meeting.created_by.get_full_name|default:meeting.created_by.username }}</div>
+          </td>
+          <td>
+            <div>{{ meeting.meeting_date|date:"M j, Y" }}</div>
+            <div class="small text-muted">{{ meeting.start_time|time:"H:i" }}{% if meeting.end_time %} - {{ meeting.end_time|time:"H:i" }}{% endif %}</div>
+          </td>
+          <td>
+            {% if meeting.status == 'completed' %}
+              <span class="badge text-bg-success-subtle text-success-emphasis">Completed</span>
+            {% elif meeting.status == 'in_progress' %}
+              <span class="badge text-bg-primary-subtle text-primary-emphasis">In progress</span>
+            {% elif meeting.status == 'cancelled' %}
+              <span class="badge text-bg-secondary">Cancelled</span>
+            {% else %}
+              <span class="badge text-bg-warning-subtle text-warning-emphasis">Scheduled</span>
+            {% endif %}
+          </td>
+          <td class="small">{{ meeting.location|default:"-" }}</td>
+          <td>{{ meeting.participant_count_annotated }}</td>
+          <td>{{ meeting.file_count_annotated }}</td>
+          <td class="text-end">
+            <a href="{% url 'meetings:meeting_detail' meeting.pk %}" class="btn btn-sm btn-outline-primary">Open</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center py-5">
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-calendar3"></i></div>
+              <h6 class="fw-bold">No meetings found</h6>
+              <p class="text-muted mb-3">Create your first meeting or adjust your filters.</p>
+              <a href="{% url 'meetings:meeting_create' %}" class="btn btn-primary btn-sm">Create meeting</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.paginator.num_pages > 1 %}
+  <div class="card-body border-top">
+    <nav aria-label="Meetings pagination">
+      <ul class="pagination mb-0 flex-wrap">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?q={{ q }}&status={{ status_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&page={{ page_obj.previous_page_number }}">Previous</a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Previous</span></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?q={{ q }}&status={{ status_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&page={{ page_obj.next_page_number }}">Next</a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Next</span></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

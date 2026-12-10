@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Meeting summary | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}AI Analysis{% endblock %}
+{% block page_title %}Meeting summary{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start gap-3 mb-4 flex-wrap">
+  <div><h4 class="fw-bold mb-1">{{ meeting.title }}</h4><div class="text-muted small">AI-generated draft summary. Review before relying on it.</div></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'analysis:transcript_analysis' transcript.pk %}" class="btn btn-outline-secondary">Back</a>
+    <a href="{% url 'analysis:decisions_review' job.pk %}" class="btn btn-outline-primary">Decisions review</a>
+    <a href="{% url 'analysis:action_items_review' job.pk %}" class="btn btn-outline-primary">Action items review</a>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card surface-card mb-4"><div class="card-body p-4"><h5 class="fw-bold mb-3">Executive summary</h5><div style="white-space:pre-wrap;">{{ summary.executive_summary }}</div></div></div>
+    <div class="card surface-card mb-4"><div class="card-body p-4"><h5 class="fw-bold mb-3">Key discussion points</h5><ul class="mb-0">{% for item in summary.key_points %}<li class="mb-2">{{ item }}</li>{% empty %}<li class="text-muted">None extracted.</li>{% endfor %}</ul></div></div>
+    <div class="card surface-card"><div class="card-body p-4"><h5 class="fw-bold mb-3">Unresolved questions</h5><ul class="mb-0">{% for item in summary.unresolved_questions %}<li class="mb-2">{{ item }}</li>{% empty %}<li class="text-muted">None extracted.</li>{% endfor %}</ul></div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card surface-card mb-4"><div class="card-body p-4"><h6 class="fw-bold mb-3">Main topics</h6>{% for t in summary.topics %}<span class="badge text-bg-light border me-1 mb-2">{{ t }}</span>{% empty %}<p class="text-muted mb-0">No topics extracted.</p>{% endfor %}</div></div>
+    <div class="card surface-card mb-4"><div class="card-body p-4"><h6 class="fw-bold mb-2">Decisions overview</h6><p class="text-muted mb-0 small">{{ summary.decisions_overview|default:"No overview." }}</p></div></div>
+    <div class="card surface-card"><div class="card-body p-4"><h6 class="fw-bold mb-2">Action items overview</h6><p class="text-muted mb-0 small">{{ summary.action_items_overview|default:"No overview." }}</p></div></div>
+  </div>
+</div>
+{% endblock %}

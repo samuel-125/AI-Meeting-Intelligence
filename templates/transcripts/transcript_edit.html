@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Edit transcript | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Transcription{% endblock %}
+{% block page_title %}Edit transcript{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start gap-3 mb-4 flex-wrap">
+  <div>
+    <h4 class="fw-bold mb-1">{{ meeting.title }}</h4>
+    <p class="text-muted mb-0 small">Edit segment text and speaker labels. Original segment text is preserved for audit/history.</p>
+  </div>
+  <a href="{% url 'transcripts:transcript_detail' transcript.pk %}" class="btn btn-outline-secondary">Cancel</a>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  <div class="card surface-card">
+    <div class="card-body p-4">
+      {% for seg in segments %}
+        <div class="border rounded-3 p-3 mb-3">
+          <div class="d-flex justify-content-between gap-2 flex-wrap mb-2">
+            <div class="small text-muted">Segment {{ seg.index }}{% if seg.start_time is not None %} ? {{ seg.start_display }}{% if seg.end_time is not None %} - {{ seg.end_display }}{% endif %}{% endif %}</div>
+            {% if seg.original_text %}<div class="small text-muted">Original preserved</div>{% endif %}
+          </div>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Speaker</label>
+              <select name="speaker_{{ seg.id }}" class="form-select">
+                <option value="__none__">{% if seg.speaker_label %}{{ seg.speaker_label }} (unmapped){% else %}Unknown{% endif %}</option>
+                {% for sp in speakers %}
+                  <option value="{{ sp.id }}" {% if seg.speaker_id == sp.id %}selected{% endif %}>{{ sp.label }}{% if sp.display_name %} - {{ sp.display_name }}{% elif sp.participant %} - {{ sp.participant.name }}{% endif %}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label">Text</label>
+              <textarea name="segment_{{ seg.id }}" rows="3" class="form-control">{{ seg.text }}</textarea>
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <p class="text-muted mb-0">No segments to edit.</p>
+      {% endfor %}
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save transcript changes</button>
+        <a href="{% url 'transcripts:transcript_detail' transcript.pk %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

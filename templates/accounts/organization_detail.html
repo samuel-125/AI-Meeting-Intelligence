@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}{{ organization.name }} | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Organization{% endblock %}
+{% block page_title %}{{ organization.name }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card surface-card h-100">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <h5 class="fw-bold mb-0">Organization details</h5>
+          {% if can_manage %}
+            <a href="{% url 'accounts:organization_edit' organization.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+          {% endif %}
+        </div>
+        <dl class="row small mb-0">
+          <dt class="col-5 text-muted">Name</dt><dd class="col-7">{{ organization.name }}</dd>
+          <dt class="col-5 text-muted">Slug</dt><dd class="col-7">{{ organization.slug }}</dd>
+          <dt class="col-5 text-muted">Status</dt><dd class="col-7">{% if organization.is_active %}Active{% else %}Inactive{% endif %}</dd>
+          <dt class="col-5 text-muted">Members</dt><dd class="col-7">{{ members|length }}</dd>
+          <dt class="col-5 text-muted">Created</dt><dd class="col-7">{{ organization.created_at|date:"M j, Y" }}</dd>
+        </dl>
+        {% if organization.description %}
+          <hr>
+          <div class="small text-muted">{{ organization.description|linebreaksbr }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card surface-card mb-4">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Members</h5>
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            {% for member in members %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ member.get_full_name|default:member.username }}</div>
+                  <div class="small text-muted">@{{ member.username }}</div>
+                </td>
+                <td class="small">{{ member.email|default:"-" }}</td>
+                <td>
+                  {% if can_manage and member.pk != request.user.pk %}
+                    <form method="post" action="{% url 'accounts:organization_update_member_role' organization.pk member.pk %}" class="d-flex gap-2">
+                      {% csrf_token %}
+                      <select name="role" class="form-select form-select-sm" style="max-width:170px;">
+                        {% for value,label in role_choices %}
+                          {% if value != 'super_admin' %}
+                            <option value="{{ value }}" {% if member.role == value %}selected{% endif %}>{{ label }}</option>
+                          {% endif %}
+                        {% endfor %}
+                      </select>
+                      <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                    </form>
+                  {% else %}
+                    <span class="badge text-bg-light border">{{ member.get_role_display }}</span>
+                  {% endif %}
+                </td>
+                <td>{% if member.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+                <td class="text-end">
+                  {% if can_manage and member.pk != request.user.pk %}
+                    <form method="post" action="{% url 'accounts:organization_toggle_member_active' organization.pk member.pk %}" class="d-inline">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-outline-secondary">{% if member.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                    </form>
+                    <form method="post" action="{% url 'accounts:organization_remove_member' organization.pk member.pk %}" class="d-inline ms-1">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove this member from the organization?')">Remove</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No members yet.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if can_manage %}
+        <hr class="my-4">
+        <h6 class="fw-bold mb-3">Assign existing user to this organization</h6>
+        <form method="post" action="{% url 'accounts:organization_assign_member' organization.pk %}" class="row g-3">
+          {% csrf_token %}
+          <div class="col-md-5">
+            <label class="form-label">Username</label>
+            {{ member_form.username }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Role</label>
+            {{ member_form.role }}
+          </div>
+          <div class="col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">Assign member</button>
+          </div>
+        </form>
+        <div class="form-text mt-2">Users can only belong to one organization. Super admin accounts can only be assigned by a super admin.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if can_manage %}
+    <div class="card surface-card mb-4">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Invite member by email</h5>
+        <form method="post" action="{% url 'accounts:organization_invite_member' organization.pk %}" class="row g-3">
+          {% csrf_token %}
+          <div class="col-md-6">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-control" required placeholder="person@example.com">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Role</label>
+            <select name="role" class="form-select">
+              <option value="member">Member</option>
+              <option value="manager">Manager</option>
+              <option value="org_admin">Organization Admin</option>
+            </select>
+          </div>
+          <div class="col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">Send invitation</button>
+          </div>
+        </form>
+        <div class="form-text mt-2">Invitations expire in 7 days. The invitee must sign in with the invited email to accept.</div>
+
+        {% if invitations %}
+        <hr class="my-4">
+        <h6 class="fw-bold mb-3">Recent invitations</h6>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Expires</th><th></th></tr></thead>
+            <tbody>
+              {% for inv in invitations %}
+              <tr>
+                <td class="small">{{ inv.email }}</td>
+                <td class="small">{{ inv.get_role_display }}</td>
+                <td class="small">{{ inv.get_status_display }}</td>
+                <td class="small">{{ inv.expires_at|date:"M j, Y H:i" }}</td>
+                <td class="text-end">
+                  {% if inv.status == 'pending' %}
+                  <form method="post" action="{% url 'accounts:organization_revoke_invitation' organization.pk inv.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Revoke</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card surface-card">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Membership audit trail</h5>
+        {% for log in audit_logs %}
+          <div class="border-bottom py-2 small">
+            <span class="fw-semibold">{{ log.action }}</span>
+            <span class="text-muted">- {{ log.details }}</span>
+            <div class="text-muted">{% if log.actor %}by {{ log.actor.username }}{% else %}system{% endif %} ? {{ log.created_at|date:"M j, Y H:i" }}</div>
+          </div>
+        {% empty %}
+          <div class="text-muted small">No membership audit events yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

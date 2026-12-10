@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Analysis job | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}AI Analysis{% endblock %}
+{% block page_title %}Analysis job status{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9"><div class="card surface-card"><div class="card-body p-4 p-md-5">
+  <div class="d-flex justify-content-between gap-3 flex-wrap mb-4">
+    <div><h4 class="fw-bold mb-1">{{ meeting.title }}</h4><div class="text-muted small">Transcript: {{ transcript.audio_file.original_name }}</div></div>
+    <div>{% if job.status == 'completed' %}<span class="badge text-bg-success-subtle text-success-emphasis">Completed</span>{% elif job.status == 'processing' %}<span class="badge text-bg-primary-subtle text-primary-emphasis">Processing</span>{% elif job.status == 'failed' %}<span class="badge text-bg-danger-subtle text-danger-emphasis">Failed</span>{% else %}<span class="badge text-bg-warning-subtle text-warning-emphasis">Pending</span>{% endif %}</div>
+  </div>
+  <div class="row g-3 mb-4">
+    <div class="col-md-6"><div class="info-tile"><div class="info-label">Provider</div><div class="info-value">{{ job.provider|default:"-" }}</div></div></div>
+    <div class="col-md-6"><div class="info-tile"><div class="info-label">Model</div><div class="info-value">{{ job.model_name|default:"-" }}</div></div></div>
+    <div class="col-md-6"><div class="info-tile"><div class="info-label">Created</div><div class="info-value">{{ job.created_at|date:"M j, Y H:i:s" }}</div></div></div>
+    <div class="col-md-6"><div class="info-tile"><div class="info-label">Completed</div><div class="info-value">{{ job.completed_at|date:"M j, Y H:i:s"|default:"-" }}</div></div></div>
+  </div>
+  {% if job.error_message %}<div class="alert alert-danger"><div class="fw-semibold mb-1">Analysis error</div><div class="small">{{ job.error_message }}</div></div>{% endif %}
+  {% if job.status == 'pending' or job.status == 'processing' %}<div class="alert alert-info">Job is {{ job.get_status_display|lower }}. Refresh for updates. Worker: <code>python manage.py process_analyses --loop</code></div>{% endif %}
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'analysis:transcript_analysis' transcript.pk %}" class="btn btn-outline-secondary">Back</a>
+    {% if summary %}<a href="{% url 'analysis:summary' job.pk %}" class="btn btn-primary">View summary</a>{% endif %}
+    {% if can_manage and job.status == 'failed' or can_manage and job.status == 'completed' %}
+      <form method="post" action="{% url 'analysis:job_retry' job.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" type="submit">Retry analysis</button></form>
+    {% endif %}
+  </div>
+</div></div></div></div>
+{% endblock %}

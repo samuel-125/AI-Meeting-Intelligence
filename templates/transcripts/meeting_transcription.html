@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Transcription | {{ meeting.title }}{% endblock %}
+{% block page_eyebrow %}Transcription{% endblock %}
+{% block page_title %}Audio transcription{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start gap-3 mb-4 flex-wrap">
+  <div>
+    <p class="text-muted mb-1">Meeting: <span class="fw-semibold text-dark">{{ meeting.title }}</span></p>
+    <p class="text-muted mb-0 small">Upload/process meeting audio, track job status, and review transcripts. Speaker diarization is shown only when supported by the configured provider.</p>
+  </div>
+  <a href="{% url 'meetings:meeting_detail' meeting.pk %}" class="btn btn-outline-secondary">Back to meeting</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card surface-card mb-4">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Start transcription</h5>
+        {% if can_manage %}
+          {% if audio_files %}
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Audio file</label>
+              {{ form.audio_file }}
+              {% for e in form.audio_file.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Language hint (optional)</label>
+              {{ form.language }}
+              <div class="form-text">Leave blank for provider auto-detection when supported. Original language is preserved (no translation).</div>
+              {% for e in form.language.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-play-circle me-1"></i>Start transcription</button>
+          </form>
+          <div class="form-text mt-3">Jobs run in the background. If needed, run the worker command: <code>python manage.py process_transcriptions --loop</code></div>
+          {% else %}
+            <div class="empty-state py-3">
+              <div class="empty-icon"><i class="bi bi-file-earmark-music"></i></div>
+              <p class="text-muted mb-2">No audio files uploaded for this meeting yet.</p>
+              <a href="{% url 'meetings:meeting_detail' meeting.pk %}" class="btn btn-sm btn-outline-primary">Upload audio file</a>
+            </div>
+          {% endif %}
+        {% else %}
+          <p class="text-muted mb-0">You have view access, but only meeting managers/admins or the meeting creator can start or retry transcription.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card surface-card">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Audio files</h5>
+        {% for f in audio_files %}
+          <div class="d-flex justify-content-between align-items-center border rounded-3 p-3 mb-2 bg-light-subtle">
+            <div>
+              <div class="fw-semibold small text-break">{{ f.original_name }}</div>
+              <div class="text-muted small">{{ f.size_display }} ? {{ f.created_at|date:"M j, Y H:i" }}</div>
+            </div>
+            <span class="badge text-bg-primary-subtle text-primary-emphasis">Audio</span>
+          </div>
+        {% empty %}
+          <p class="text-muted mb-0">No audio files.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card surface-card mb-4">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Transcription jobs</h5>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead><tr><th>Audio</th><th>Status</th><th>Provider</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+              {% for job in jobs %}
+              <tr>
+                <td class="small text-break">{{ job.audio_file.original_name }}</td>
+                <td>
+                  {% if job.status == 'completed' %}<span class="badge text-bg-success-subtle text-success-emphasis">Completed</span>
+                  {% elif job.status == 'processing' %}<span class="badge text-bg-primary-subtle text-primary-emphasis">Processing</span>
+                  {% elif job.status == 'failed' %}<span class="badge text-bg-danger-subtle text-danger-emphasis">Failed</span>
+                  {% else %}<span class="badge text-bg-warning-subtle text-warning-emphasis">Pending</span>{% endif %}
+                </td>
+                <td class="small">{{ job.provider|default:"-" }}{% if job.model_name %} / {{ job.model_name }}{% endif %}</td>
+                <td class="small text-muted">{{ job.created_at|date:"M j, Y H:i" }}</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'transcripts:job_detail' job.pk %}">View</a></td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No transcription jobs yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card surface-card">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Transcripts</h5>
+        {% for t in transcripts %}
+          <div class="border rounded-3 p-3 mb-2">
+            <div class="d-flex justify-content-between gap-3 flex-wrap">
+              <div>
+                <div class="fw-semibold">{{ t.audio_file.original_name }}</div>
+                <div class="small text-muted">{{ t.created_at|date:"M j, Y H:i" }} ? {{ t.language|default:"Language unknown" }}{% if t.has_timestamps %} ? Timestamps{% endif %}{% if t.has_speaker_labels %} ? Speaker labels{% else %} ? Diarization unavailable{% endif %}</div>
+              </div>
+              <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'transcripts:transcript_detail' t.pk %}">View</a>
+                {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'transcripts:transcript_edit' t.pk %}">Edit</a>{% endif %}
+              </div>
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-muted mb-0">No transcripts available yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

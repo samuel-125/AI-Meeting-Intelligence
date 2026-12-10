@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}AI Analysis | {{ meeting.title }}{% endblock %}
+{% block page_eyebrow %}AI Analysis{% endblock %}
+{% block page_title %}Meeting analysis{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start gap-3 mb-4 flex-wrap">
+  <div>
+    <p class="text-muted mb-1">Meeting: <span class="fw-semibold text-dark">{{ meeting.title }}</span></p>
+    <p class="text-muted mb-0 small">Transcript: {{ transcript.audio_file.original_name }}. AI output is validated and requires human review before approval.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'transcripts:transcript_detail' transcript.pk %}" class="btn btn-outline-secondary">Back to transcript</a>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card surface-card">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Start AI analysis</h5>
+        <p class="text-muted small">Extracts summary, decisions, and action items from this transcript. Evidence is linked to transcript segments.</p>
+        {% if can_manage %}
+        <form method="post">{% csrf_token %}
+          <button type="submit" class="btn btn-primary"><i class="bi bi-stars me-1"></i>Start analysis</button>
+        </form>
+        <div class="form-text mt-3">Runs in background. If needed: <code>python manage.py process_analyses --loop</code></div>
+        {% else %}<p class="text-muted mb-0">Only meeting managers/admins/creator can start analysis.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card surface-card mb-4">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Analysis jobs</h5>
+        <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Status</th><th>Provider</th><th>Created</th><th></th></tr></thead><tbody>
+        {% for job in jobs %}
+          <tr>
+            <td>{% if job.status == 'completed' %}<span class="badge text-bg-success-subtle text-success-emphasis">Completed</span>{% elif job.status == 'processing' %}<span class="badge text-bg-primary-subtle text-primary-emphasis">Processing</span>{% elif job.status == 'failed' %}<span class="badge text-bg-danger-subtle text-danger-emphasis">Failed</span>{% else %}<span class="badge text-bg-warning-subtle text-warning-emphasis">Pending</span>{% endif %}</td>
+            <td class="small">{{ job.provider|default:"-" }} / {{ job.model_name|default:"-" }}</td>
+            <td class="small text-muted">{{ job.created_at|date:"M j, Y H:i" }}</td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'analysis:job_detail' job.pk %}">Open</a></td>
+          </tr>
+        {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No analysis jobs yet.</td></tr>{% endfor %}
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="card surface-card">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Summaries</h5>
+        {% for s in summaries %}
+          <div class="border rounded-3 p-3 mb-2 d-flex justify-content-between gap-2 flex-wrap">
+            <div><div class="fw-semibold">Analysis {{ s.analysis.created_at|date:"M j, Y H:i" }}</div><div class="small text-muted">{{ s.executive_summary|truncatechars:140 }}</div></div>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'analysis:summary' s.analysis_id %}">View</a>
+          </div>
+        {% empty %}<p class="text-muted mb-0">No summaries yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

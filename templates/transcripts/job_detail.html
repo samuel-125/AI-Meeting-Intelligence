@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Transcription job | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Transcription{% endblock %}
+{% block page_title %}Transcription job status{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card surface-card">
+      <div class="card-body p-4 p-md-5">
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
+          <div>
+            <h4 class="fw-bold mb-1">{{ meeting.title }}</h4>
+            <div class="text-muted small">Audio file: {{ job.audio_file.original_name }}</div>
+          </div>
+          <div>
+            {% if job.status == 'completed' %}<span class="badge text-bg-success-subtle text-success-emphasis">Completed</span>
+            {% elif job.status == 'processing' %}<span class="badge text-bg-primary-subtle text-primary-emphasis">Processing</span>
+            {% elif job.status == 'failed' %}<span class="badge text-bg-danger-subtle text-danger-emphasis">Failed</span>
+            {% else %}<span class="badge text-bg-warning-subtle text-warning-emphasis">Pending</span>{% endif %}
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6"><div class="info-tile"><div class="info-label">Provider</div><div class="info-value">{{ job.provider|default:"-" }}</div></div></div>
+          <div class="col-md-6"><div class="info-tile"><div class="info-label">Model</div><div class="info-value">{{ job.model_name|default:"-" }}</div></div></div>
+          <div class="col-md-6"><div class="info-tile"><div class="info-label">Requested language</div><div class="info-value">{{ job.language|default:"Auto-detect / not specified" }}</div></div></div>
+          <div class="col-md-6"><div class="info-tile"><div class="info-label">Detected language</div><div class="info-value">{{ job.detected_language|default:"-" }}</div></div></div>
+          <div class="col-md-6"><div class="info-tile"><div class="info-label">Created</div><div class="info-value">{{ job.created_at|date:"M j, Y H:i:s" }}</div></div></div>
+          <div class="col-md-6"><div class="info-tile"><div class="info-label">Completed</div><div class="info-value">{{ job.completed_at|date:"M j, Y H:i:s"|default:"-" }}</div></div></div>
+        </div>
+
+        {% if job.error_message %}
+          <div class="alert alert-danger">
+            <div class="fw-semibold mb-1">Processing error</div>
+            <div class="small">{{ job.error_message }}</div>
+          </div>
+        {% endif %}
+
+        {% if job.status == 'pending' or job.status == 'processing' %}
+          <div class="alert alert-info">This job is {{ job.get_status_display|lower }}. Refresh this page to check for updates. If no worker is running, start one with <code>python manage.py process_transcriptions --loop</code>.</div>
+        {% endif %}
+
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="{% url 'transcripts:meeting_transcription' meeting.pk %}" class="btn btn-outline-secondary">Back to transcription</a>
+          {% if transcript %}
+            <a href="{% url 'transcripts:transcript_detail' transcript.pk %}" class="btn btn-primary">View transcript</a>
+          {% endif %}
+          {% if can_manage and job.status == 'failed' or can_manage and job.status == 'completed' %}
+            <form method="post" action="{% url 'transcripts:job_retry' job.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-primary">Retry transcription</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

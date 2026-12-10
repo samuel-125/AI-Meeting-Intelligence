@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}{{ meeting.title }} | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}Meeting{% endblock %}
+{% block page_title %}{{ meeting.title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3 mb-4">
+  <div>
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+      {% if meeting.status == 'completed' %}
+        <span class="badge text-bg-success-subtle text-success-emphasis">Completed</span>
+      {% elif meeting.status == 'in_progress' %}
+        <span class="badge text-bg-primary-subtle text-primary-emphasis">In progress</span>
+      {% elif meeting.status == 'cancelled' %}
+        <span class="badge text-bg-secondary">Cancelled</span>
+      {% else %}
+        <span class="badge text-bg-warning-subtle text-warning-emphasis">Scheduled</span>
+      {% endif %}
+      <span class="text-muted small">Created {{ meeting.created_at|date:"M j, Y" }} by {{ meeting.created_by.get_full_name|default:meeting.created_by.username }}</span>
+    </div>
+    <p class="text-muted mb-0">{{ meeting.description|default:"No description provided." }}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'meetings:meeting_list' %}" class="btn btn-outline-secondary">Back to list</a>
+    <a href="{% url 'transcripts:meeting_transcription' meeting.pk %}" class="btn btn-outline-primary"><i class="bi bi-mic me-1"></i>Transcription</a>
+    <a href="{% url 'reports:meeting_pdf' meeting.pk %}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    <a href="{% url 'reports:meeting_docx' meeting.pk %}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-word me-1"></i>DOCX</a>
+    {% if can_manage %}
+      <a href="{% url 'meetings:meeting_edit' meeting.pk %}" class="btn btn-outline-primary">Edit</a>
+      <a href="{% url 'meetings:meeting_delete' meeting.pk %}" class="btn btn-outline-danger">Delete</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card surface-card h-100">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Meeting details</h5>
+        <div class="info-tile mb-3">
+          <div class="info-label">Date</div>
+          <div class="info-value">{{ meeting.meeting_date|date:"l, M j, Y" }}</div>
+        </div>
+        <div class="info-tile mb-3">
+          <div class="info-label">Time</div>
+          <div class="info-value">{{ meeting.start_time|time:"H:i" }}{% if meeting.end_time %} - {{ meeting.end_time|time:"H:i" }}{% endif %}</div>
+        </div>
+        <div class="info-tile mb-3">
+          <div class="info-label">Location / platform</div>
+          <div class="info-value">{{ meeting.location|default:"-" }}</div>
+        </div>
+        <div class="info-tile mb-3">
+          <div class="info-label">Organization</div>
+          <div class="info-value">{{ meeting.organization.name }}</div>
+        </div>
+        <div class="info-tile">
+          <div class="info-label">Status</div>
+          <div class="info-value">{{ meeting.get_status_display }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card surface-card mb-4">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="fw-bold mb-0">Participants</h5>
+            <div class="text-muted small">People involved in this meeting.</div>
+          </div>
+          <span class="badge text-bg-light border">{{ participants|length }} total</span>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead><tr><th>Name</th><th>Email</th><th>Role / title</th><th></th></tr></thead>
+            <tbody>
+              {% for p in participants %}
+              <tr>
+                <td class="fw-semibold">{{ p.name }}</td>
+                <td class="small">{{ p.email|default:"-" }}</td>
+                <td class="small">{{ p.role_title|default:"-" }}</td>
+                <td class="text-end">
+                  {% if can_manage %}
+                  <form method="post" action="{% url 'meetings:participant_remove' meeting.pk p.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove this participant?')">Remove</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No participants added yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if can_manage %}
+        <hr class="my-4">
+        <h6 class="fw-bold mb-3">Add participant</h6>
+        <form method="post" action="{% url 'meetings:participant_add' meeting.pk %}" class="row g-3">
+          {% csrf_token %}
+          <div class="col-md-4">
+            <label class="form-label">Name</label>
+            {{ participant_form.name }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Email (optional)</label>
+            {{ participant_form.email }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Role / title (optional)</label>
+            {{ participant_form.role_title }}
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary">Add participant</button>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card surface-card">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="fw-bold mb-0">Files</h5>
+            <div class="text-muted small">Upload audio recordings and transcripts securely.</div>
+          </div>
+          <span class="badge text-bg-light border">{{ files|length }} file{{ files|length|pluralize }}</span>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead><tr><th>Name</th><th>Type</th><th>Size</th><th>Uploaded</th><th></th></tr></thead>
+            <tbody>
+              {% for f in files %}
+              <tr>
+                <td>
+                  <div class="fw-semibold text-break">{{ f.original_name }}</div>
+                  <div class="small text-muted">by {{ f.uploaded_by.get_full_name|default:f.uploaded_by.username }}</div>
+                </td>
+                <td>
+                  {% if f.file_type == 'audio' %}
+                    <span class="badge text-bg-primary-subtle text-primary-emphasis">Audio</span>
+                  {% else %}
+                    <span class="badge text-bg-info-subtle text-info-emphasis">Transcript</span>
+                  {% endif %}
+                </td>
+                <td class="small">{{ f.size_display }}</td>
+                <td class="small text-muted">{{ f.created_at|date:"M j, Y H:i" }}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary" href="{% url 'meetings:file_download' meeting.pk f.pk %}">Download</a>
+                  {% if can_manage %}
+                  <form method="post" action="{% url 'meetings:file_delete' meeting.pk f.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this file?')">Delete</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No files uploaded yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if can_manage %}
+        <hr class="my-4">
+        <h6 class="fw-bold mb-3">Upload file</h6>
+        <form method="post" action="{% url 'meetings:file_upload' meeting.pk %}" enctype="multipart/form-data" class="row g-3">
+          {% csrf_token %}
+          <div class="col-md-4">
+            <label class="form-label">File type</label>
+            {{ upload_form.file_type }}
+          </div>
+          <div class="col-md-8">
+            <label class="form-label">File</label>
+            {{ upload_form.file }}
+            <div class="form-text">Audio: MP3/WAV/M4A/AAC/OGG/WEBM. Transcripts: TXT/PDF/DOCX. Size limits apply.</div>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-upload me-1"></i>Upload file</button>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

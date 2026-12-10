@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Decisions review | Meeting Intelligence{% endblock %}
+{% block page_eyebrow %}AI Analysis{% endblock %}
+{% block page_title %}Decisions review{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start gap-3 mb-4 flex-wrap">
+  <div><h4 class="fw-bold mb-1">{{ meeting.title }}</h4><p class="text-muted mb-0 small">Review AI-extracted decisions. Confirm only when transcript evidence supports it.</p></div>
+  <a href="{% url 'analysis:summary' job.pk %}" class="btn btn-outline-secondary">Back to summary</a>
+</div>
+{% for d in decisions %}
+<div class="card surface-card mb-4"><div class="card-body p-4">
+  <div class="d-flex justify-content-between gap-2 flex-wrap mb-2">
+    <div><h5 class="fw-bold mb-1">{{ d.title }}</h5><div class="small text-muted">Status: {{ d.get_status_display }} ? Review: {{ d.get_review_status_display }}{% if d.confidence %} ? Confidence: {{ d.confidence }}{% endif %}</div></div>
+  </div>
+  <p class="mb-2">{{ d.description|default:"No description." }}</p>
+  <div class="small text-muted mb-3">Responsible/speaker (if stated): {{ d.responsible_person|default:"-" }} {% if d.speaker_label %} ? Speaker: {{ d.speaker_label }}{% endif %}</div>
+  <div class="mb-3">
+    <div class="fw-semibold small mb-2">Evidence</div>
+    {% for ev in d.evidence.all %}
+      <div class="border rounded-3 p-2 mb-2 bg-light-subtle small">
+        <div class="text-muted">{% if ev.timestamp_display %}{{ ev.timestamp_display }}{% else %}No timestamp{% endif %}{% if ev.speaker_label %} ? {{ ev.speaker_label }}{% endif %}</div>
+        <div style="white-space:pre-wrap;">{{ ev.quote }}</div>
+        {% if ev.segment_id %}<a href="{% url 'transcripts:transcript_detail' job.transcript_id %}">Open transcript</a>{% endif %}
+      </div>
+    {% empty %}<div class="small text-muted">No evidence linked. This item should remain under review.</div>{% endfor %}
+  </div>
+  {% if can_manage %}
+  <form method="post" class="row g-3">{% csrf_token %}
+    <input type="hidden" name="decision_id" value="{{ d.id }}">
+    <div class="col-md-6"><label class="form-label">Title</label><input class="form-control" name="title" value="{{ d.title }}"></div>
+    <div class="col-md-3"><label class="form-label">Status</label><select class="form-select" name="status">{% for v,l in status_choices %}<option value="{{ v }}" {% if d.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label">Review status</label><select class="form-select" name="review_status">{% for v,l in review_choices %}<option value="{{ v }}" {% if d.review_status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label">Responsible person</label><input class="form-control" name="responsible_person" value="{{ d.responsible_person }}"></div>
+    <div class="col-md-6"><label class="form-label">Review notes</label><input class="form-control" name="review_notes" value="{{ d.review_notes }}"></div>
+    <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="3">{{ d.description }}</textarea></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">Save decision review</button></div>
+  </form>
+  {% endif %}
+</div></div>
+{% empty %}<div class="card surface-card"><div class="card-body p-4 text-muted">No decisions extracted.</div></div>{% endfor %}
+{% endblock %}
